@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exercício 3 - Cookies Corrigido</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            max-width: 600px;
+            margin: 40px auto;
+            padding: 20px;
+            transition: background 0.3s;
+        }
+        h1 {
+            color: #2c3e50;
+            border-bottom: 2px solid #e67e22;
+            padding-bottom: 10px;
+        }
+        .lang-box {
+            background: white;
+            padding: 20px;
+            border-radius: 6px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        select {
+            padding: 8px;
+            font-size: 16px;
+            width: 100%;
+            margin-bottom: 15px;
+        }
+        button {
+            padding: 10px 15px;
+            font-size: 14px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            background-color: #e67e22;
+            color: white;
+            margin-right: 5px;
+        }
+        button:hover { background-color: #d35400; }
+        .btn-delete { background-color: #7f8c8d; }
+        .btn-delete:hover { background-color: #95a5a6; }
+        .content-area {
+            padding: 20px;
+            background: #fff;
+            border-left: 5px solid #e67e22;
+            border-radius: 4px;
+        }
+        #feedback {
+            margin-top: 10px;
+            font-weight: bold;
+            color: #d35400;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Preferência do Usuário (Cookies)</h1>
+    
+    <div class="lang-box">
+        <label for="idioma" style="display:block; margin-bottom:8px; font-weight:bold;">Selecione seu idioma / Select your language:</label>
+        <select id="idioma">
+            <option value="pt">Português (Brasil)</option>
+            <option value="en">English (United States)</option>
+        </select>
+        <button id="btnSalvarCookie">Salvar Preferência</button>
+        <button id="btnApagarCookie" class="btn-delete">Apagar Cookie</button>
+        <div id="feedback"></div>
+    </div>
+
+    <div class="content-area">
+        <h3 id="tituloConteudo">Bem-vindo!</h3>
+        <p id="textoConteudo">Este texto muda de acordo com o idioma selecionado e gravado nos seus cookies.</p>
+    </div>
+
+    <script>
+        const selectIdioma = document.getElementById('idioma');
+        const btnSalvarCookie = document.getElementById('btnSalvarCookie');
+        const btnApagarCookie = document.getElementById('btnApagarCookie');
+        const tituloConteudo = document.getElementById('tituloConteudo');
+        const textoConteudo = document.getElementById('textoConteudo');
+        const feedback = document.getElementById('feedback');
+
+        const textos = {
+            pt: {
+                titulo: "Bem-vindo ao nosso sistema!",
+                texto: "Sua preferência foi configurada para Português. Esta configuração expira em 1 dia."
+            },
+            en: {
+                titulo: "Welcome to our system!",
+                texto: "Your preference has been configured to English. This configuration expires in 1 day."
+            }
+        };
+
+        // Carrega a preferência ao iniciar a página
+        window.addEventListener('DOMContentLoaded', () => {
+            // Tenta obter do cookie. Se o navegador bloquear o cookie local, tenta obter do localStorage
+            let idiomaSalvo = obterCookie('pref_idioma') || localStorage.getItem('pref_idioma_fallback');
+            
+            if (idiomaSalvo) {
+                selectIdioma.value = idiomaSalvo;
+                aplicarIdioma(idiomaSalvo);
+                mostrarFeedback('Preferências carregadas com sucesso!');
+            } else {
+                aplicarIdioma('pt'); // Padrão
+            }
+        });
+
+        // Salva a preferência
+        btnSalvarCookie.addEventListener('click', () => {
+            const idiomaSelecionado = selectIdioma.value;
+            
+            const diasParaExpirar = 1;
+            const data = new Date();
+            data.setTime(data.getTime() + (diasParaExpirar * 24 * 60 * 60 * 1000));
+            const expires = "expires=" + data.toUTCString();
+            
+            // 1. Tentativa padrão por Cookie (Requisito do exercício)
+            document.cookie = `pref_idioma=${idiomaSelecionado}; ${expires}; path=/; SameSite=Lax`;
+            
+            // 2. Fallback de segurança (Garante o funcionamento se aberto via file://)
+            localStorage.setItem('pref_idioma_fallback', idiomaSelecionado);
+            
+            aplicarIdioma(idiomaSelecionado);
+            mostrarFeedback('Preferência salva com sucesso!');
+        });
+
+        // Remove a preferência
+        btnApagarCookie.addEventListener('click', () => {
+            // Limpa o cookie
+            document.cookie = "pref_idioma=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; SameSite=Lax";
+            
+            // Limpa o fallback
+            localStorage.removeItem('pref_idioma_fallback');
+            
+            mostrarFeedback('Preferência removida. Retornando ao padrão.');
+            aplicarIdioma('pt');
+            selectIdioma.value = 'pt';
+        });
+
+        function aplicarIdioma(lang) {
+            if (textos[lang]) {
+                tituloConteudo.textContent = textos[lang].titulo;
+                textoConteudo.textContent = textos[lang].texto;
+            }
+        }
+
+        // Função com Expressão Regular para extrair o cookie
+        function obterCookie(nomeCookie) {
+            const nomeReg = new RegExp("(^| )" + nomeCookie + "=([^;]*)(;|$)");
+            const match = document.cookie.match(nomeReg);
+            if (match) {
+                return decodeURIComponent(match[2]);
+            }
+            return "";
+        }
+
+        function mostrarFeedback(msg) {
+            feedback.textContent = msg;
+            setTimeout(() => { feedback.textContent = ''; }, 3000);
+        }
+    </script>
+</body>
+</html>

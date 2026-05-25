@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exercício 2 - SessionStorage</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            max-width: 600px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+        h1 {
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #bdc3c7;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            padding: 10px 15px;
+            font-size: 14px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            background-color: #3498db;
+            color: white;
+            transition: background-color 0.2s;
+        }
+        button:hover { background-color: #2980b9; }
+        .btn-clear { background-color: #e74c3c; margin-top: 10px;}
+        .btn-clear:hover { background-color: #c0392b; }
+        .list-container {
+            margin-top: 25px;
+            background: white;
+            padding: 15px;
+            border-radius: 4px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        ul {
+            padding-left: 20px;
+        }
+        li {
+            margin-bottom: 5px;
+        }
+        #feedback {
+            margin-top: 10px;
+            font-weight: bold;
+            color: #27ae60;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Interesses Imobiliários</h1>
+    <p>Adicione os imóveis de seu interesse. Esta lista persistirá enquanto a aba atual estiver aberta.</p>
+
+    <div class="form-group">
+        <label for="tipo">Tipo de Imóvel:</label>
+        <select id="tipo">
+            <option value="Apartamento">Apartamento</option>
+            <option value="Casa">Casa</option>
+            <option value="Lote/Terreno">Lote/Terreno</option>
+            <option value="Chácara">Chácara</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label for="localizacao">Localização/Bairro:</label>
+        <input type="text" id="localizacao" placeholder="Ex: Centro, Bairro Nobre...">
+    </div>
+
+    <button id="btnAdicionar">Adicionar à Lista</button>
+    <div id="feedback"></div>
+
+    <div class="list-container">
+        <h3>Meus Imóveis Selecionados</h3>
+        <ul id="listaImoveis"></ul>
+        <button class="btn-clear" id="btnLimpar">Limpar Sessão</button>
+    </div>
+
+    <script>
+        const selectTipo = document.getElementById('tipo');
+        const inputLocalizacao = document.getElementById('localizacao');
+        const btnAdicionar = document.getElementById('btnAdicionar');
+        const btnLimpar = document.getElementById('btnLimpar');
+        const listaImoveis = document.getElementById('listaImoveis');
+        const feedback = document.getElementById('feedback');
+
+        // Carrega a lista da sessão
+        window.addEventListener('DOMContentLoaded', atualizarListaInterface);
+
+        btnAdicionar.addEventListener('click', () => {
+            const tipo = selectTipo.value;
+            const local = inputLocalizacao.value.trim();
+
+            if (!local) {
+                alert('Por favor, informe a localização do imóvel.');
+                return;
+            }
+
+            const novoImovel = `${tipo} em ${local}`;
+
+            // Recupera a lista atual ou cria uma nova vazia
+            let imoveisSalvos = JSON.parse(sessionStorage.getItem('lista_imoveis')) || [];
+            imoveisSalvos.push(novoImovel);
+
+            // Grava o array atualizado em formato string JSON
+            sessionStorage.setItem('lista_imoveis', JSON.stringify(imoveisSalvos));
+
+            inputLocalizacao.value = '';
+            atualizarListaInterface();
+            mostrarFeedback('Imóvel adicionado à sessão!');
+        });
+
+        btnLimpar.addEventListener('click', () => {
+            sessionStorage.removeItem('lista_imoveis');
+            atualizarListaInterface();
+            mostrarFeedback('Sessão limpa! Lista vazia.');
+        });
+
+        function atualizarListaInterface() {
+            listaImoveis.innerHTML = '';
+            let imoveisSalvos = JSON.parse(sessionStorage.getItem('lista_imoveis')) || [];
+
+            if (imoveisSalvos.length === 0) {
+                listaImoveis.innerHTML = '<li>Nenhum imóvel selecionado nesta sessão.</li>';
+                return;
+            }
+
+            imoveisSalvos.forEach(imovel => {
+                const li = document.createElement('li');
+                li.textContent = imovel;
+                listaImoveis.appendChild(li);
+            });
+        }
+
+        function mostrarFeedback(msg) {
+            feedback.textContent = msg;
+            setTimeout(() => { feedback.textContent = ''; }, 2500);
+        }
+    </script>
+</body>
+</html>
